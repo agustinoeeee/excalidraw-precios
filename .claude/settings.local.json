@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//Users/agustinmedina/.claude/**)",
+      "Read(//Users/agustinmedina/.claude/skills/**)",
+      "Bash(gh api:*)",
+      "WebFetch(domain:api.github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(curl -s \"https://raw.githubusercontent.com/coleam00/excalidraw-diagram-skill/main/references/render_template.html\")",
+      "Bash(curl -s \"https://raw.githubusercontent.com/coleam00/excalidraw-diagram-skill/main/references/render_excalidraw.py\")",
+      "Bash(uv run:*)",
+      "Bash(pip3 show:*)",
+      "Bash(brew list:*)",
+      "Bash(pip3 install:*)",
+      "Bash(/Users/agustinmedina/Library/Python/3.9/bin/playwright install:*)",
+      "Bash(python3 render_excalidraw.py /Users/agustinmedina/Excalidraw_precios/pricing-infoproducto.excalidraw --output /Users/agustinmedina/Excalidraw_precios/pricing-infoproducto.png --scale 2)",
+      "Bash(open /Users/agustinmedina/Excalidraw_precios/neural_network_visualizer.html)",
+      "Bash(gh --version)",
+      "Bash(brew install:*)",
+      "Read(//opt/homebrew/bin/**)",
+      "Read(//usr/local/bin/**)",
+      "Bash(/opt/homebrew/bin/brew install:*)"
+    ]
+  }
+}

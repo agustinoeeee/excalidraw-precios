@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Red Neuronal Interactiva - Aprende IA</title>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.15.0/dist/tf.min.js"></script>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #21262d;
+    --border: #30363d;
+    --accent: #58a6ff;
+    --accent2: #bc8cff;
+    --accent3: #3fb950;
+    --accent4: #f78166;
+    --accent5: #ffa657;
+    --text: #e6edf3;
+    --text2: #8b949e;
+    --text3: #484f58;
+    --neuron-hidden: #1f6feb;
+    --neuron-input: #388bfd;
+    --neuron-output: #56d364;
+    --gradient-pos: #ff7b72;
+    --gradient-neg: #79c0ff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+
+  header h1 {
+    font-size: 18px;
+    font-weight: 600;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    color: var(--text2);
+  }
+
+  .main-layout {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ── SIDEBAR IZQUIERDO ── */
+  .sidebar-left {
+    width: 260px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+
+  .sidebar-section {
+    padding: 14px 14px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-section h3 {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--text2);
+    margin-bottom: 10px;
+  }
+
+  .layer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: 13px;
+  }
+
+  .layer-label { color: var(--text2); }
+
+  .counter {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .counter button {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 22px; height: 22px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .15s;
+  }
+
+  .counter button:hover { background: var(--border); }
+  .counter span { min-width: 18px; text-align: center; font-weight: 600; }
+
+  .slider-row {
+    margin-bottom: 10px;
+  }
+
+  .slider-row label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text2);
+    margin-bottom: 4px;
+  }
+
+  .slider-row label span { color: var(--accent); font-weight: 600; }
+
+  input[type=range] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 13px;
+    width: 100%;
+    cursor: pointer;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 6px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity .15s, transform .1s;
+  }
+
+  .btn:hover { opacity: .85; }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-success { background: var(--accent3); color: #000; }
+  .btn-danger  { background: var(--accent4); color: #fff; }
+  .btn-ghost   { background: var(--surface2); border: 1px solid var(--border); color: var(--text); }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+  .btn-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  /* ── CENTRO ── */
+  .center {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  .toolbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+
+  .toolbar-sep { width: 1px; height: 24px; background: var(--border); }
+
+  .mode-tabs {
+    display: flex;
+    gap: 4px;
+  }
+
+  .mode-tab {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text2);
+    padding: 4px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all .15s;
+  }
+
+  .mode-tab.active {
+    background: var(--surface2);
+    border-color: var(--border);
+    color: var(--text);
+  }
+
+  .canvas-area {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #nnCanvas {
+    position: absolute;
+    top: 0; left: 0;
+    cursor: crosshair;
+  }
+
+  .info-panel {
+    position: absolute;
+    bottom: 10px; left: 10px;
+    background: rgba(22,27,34,.92);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    max-width: 320px;
+    backdrop-filter: blur(8px);
+    transition: opacity .3s;
+  }
+
+  .info-panel strong { color: var(--accent); }
+
+  .tooltip {
+    position: fixed;
+    background: rgba(22,27,34,.96);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 12px;
+    max-width: 220px;
+    pointer-events: none;
+    z-index: 1000;
+    display: none;
+    line-height: 1.5;
+  }
+
+  /* ── SIDEBAR DERECHO (Viaje Conceptual) ── */
+  .sidebar-right {
+    width: 280px;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .sidebar-right-header {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .journey-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .concept-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+
+  .concept-card:hover { border-color: var(--accent); }
+
+  .concept-card.active {
+    border-color: var(--accent);
+    background: rgba(88,166,255,.07);
+  }
+
+  .concept-card.locked { opacity: .4; cursor: not-allowed; }
+
+  .concept-card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .concept-num {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .concept-card.active .concept-num { background: var(--accent); color: #000; }
+
+  .concept-title { font-size: 13px; font-weight: 600; }
+
+  .concept-body {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.5;
+    display: none;
+  }
+
+  .concept-card.active .concept-body { display: block; }
+
+  .concept-math {
+    margin-top: 8px;
+    background: var(--bg);
+    border-radius: 4px;
+    padding: 6px 8px;
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    color: var(--accent2);
+    white-space: pre;
+    overflow-x: auto;
+  }
+
+  /* ── STATS BOTTOM ── */
+  .stats-bar {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 6px 14px;
+    display: flex;
+    gap: 20px;
+    font-size: 12px;
+    color: var(--text2);
+    flex-shrink: 0;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .stat { display: flex; align-items: center; gap: 6px; }
+  .stat strong { color: var(--text); }
+
+  /* ── LOSS CHART ── */
+  #lossCanvas {
+    display: block;
+  }
+
+  .loss-container {
+    background: var(--surface2);
+    border-radius: 6px;
+    padding: 6px;
+    margin-top: 6px;
+  }
+
+  /* ── ACTIVATION CHART ── */
+  #actCanvas { display: block; }
+  .act-container {
+    background: var(--surface2);
+    border-radius: 6px;
+    padding: 6px;
+    margin-top: 6px;
+  }
+
+  /* ── DATA POINTS (XOR) ── */
+  .data-hint {
+    font-size: 11px;
+    color: var(--text2);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+
+  /* ── STEP MODE ── */
+  .step-panel {
+    position: absolute;
+    top: 10px; right: 10px;
+    background: rgba(22,27,34,.95);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 12px;
+    max-width: 240px;
+    backdrop-filter: blur(8px);
+    display: none;
+  }
+
+  .step-panel.visible { display: block; }
+  .step-panel h4 { color: var(--accent); margin-bottom: 8px; font-size: 13px; }
+  .step-detail { line-height: 1.6; }
+  .step-detail code {
+    background: var(--bg);
+    border-radius: 3px;
+    padding: 0 4px;
+    font-family: monospace;
+    color: var(--accent2);
+  }
+
+  /* spinner */
+  .training-badge {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    color: var(--accent3);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .training-badge.active { display: flex; }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .spinner {
+    width: 12px; height: 12px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent3);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🧠 Red Neuronal Interactiva</h1>
+  <span class="badge">TensorFlow.js</span>
+  <span class="badge" id="tfBadge">Cargando TF...</span>
+  <div style="margin-left:auto; display:flex; gap:8px; align-items:center;">
+    <div class="training-badge" id="trainingBadge">
+      <div class="spinner"></div> Entrenando...
+    </div>
+  </div>
+</header>
+
+<div class="main-layout">
+
+  <!-- ══ SIDEBAR IZQUIERDO ══ -->
+  <div class="sidebar-left">
+
+    <div class="sidebar-section">
+      <h3>Arquitectura</h3>
+
+      <div id="layerControls"></div>
+
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn btn-ghost btn-sm" onclick="addLayer()">+ Capa oculta</button>
+        <button class="btn btn-ghost btn-sm" onclick="removeLayer()">− Capa</button>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Función de Activación</h3>
+      <select id="activationSel" onchange="onActivationChange()">
+        <option value="sigmoid">Sigmoid (σ)</option>
+        <option value="tanh">Tanh</option>
+        <option value="relu" selected>ReLU</option>
+      </select>
+      <div class="act-container">
+        <canvas id="actCanvas" width="228" height="80"></canvas>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Entrenamiento</h3>
+
+      <div class="slider-row">
+        <label>Tasa de aprendizaje <span id="lrVal">0.01</span></label>
+        <input type="range" id="lrSlider" min="-4" max="-1" step="0.1" value="-2"
+          oninput="lrVal.textContent=Math.pow(10,+this.value).toFixed(4)">
+      </div>
+
+      <div class="slider-row">
+        <label>Dataset <span id="datasetLabel">XOR</span></label>
+        <select id="datasetSel" onchange="onDatasetChange()">
+          <option value="xor">XOR</option>
+          <option value="circle">Círculo</option>
+          <option value="spiral">Espiral</option>
+        </select>
+      </div>
+
+      <div class="loss-container">
+        <canvas id="lossCanvas" width="228" height="80"></canvas>
+      </div>
+
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn btn-success" id="trainBtn" onclick="toggleTraining()">▶ Entrenar</button>
+        <button class="btn btn-ghost btn-sm" onclick="resetNetwork()">↺ Reset</button>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Modo Paso a Paso</h3>
+      <p class="data-hint">Visualiza cómo fluye un dato a través de la red, capa por capa.</p>
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn btn-primary btn-sm" onclick="startStepMode()">Iniciar</button>
+        <button class="btn btn-ghost btn-sm" onclick="nextStep()" id="nextStepBtn" disabled>→ Siguiente</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ CENTRO ══ -->
+  <div class="center">
+    <div class="toolbar">
+      <div class="mode-tabs">
+        <button class="mode-tab active" id="tabNetwork" onclick="setTab('network')">Red Neuronal</button>
+        <button class="mode-tab" id="tabData" onclick="setTab('data')">Datos</button>
+      </div>
+      <div class="toolbar-sep"></div>
+      <span style="font-size:12px; color:var(--text2)">Hover sobre neuronas y pesos para ver detalles</span>
+    </div>
+
+    <div class="canvas-area">
+      <canvas id="nnCanvas"></canvas>
+
+      <div class="info-panel" id="infoPanel">
+        <strong>¿Cómo usar?</strong><br>
+        Presiona <strong style="color:var(--accent3)">Entrenar</strong> para ver cómo la red aprende. Ajusta la arquitectura sumando o quitando capas y neuronas. Hover sobre cualquier elemento para ver su valor.
+      </div>
+
+      <div class="step-panel" id="stepPanel">
+        <h4>Paso a Paso</h4>
+        <div class="step-detail" id="stepDetail">Presiona "Siguiente" para avanzar.</div>
+        <div style="margin-top:8px;">
+          <button class="btn btn-ghost btn-sm" onclick="stopStepMode()">✕ Salir</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat">Epoch: <strong id="epochStat">0</strong></div>
+      <div class="stat">Loss: <strong id="lossStat">—</strong></div>
+      <div class="stat">Accuracy: <strong id="accStat">—</strong></div>
+      <div class="stat">Parámetros: <strong id="paramStat">—</strong></div>
+      <div class="stat" style="margin-left:auto; color:var(--text2); font-size:11px">
+        Click en canvas de Datos para agregar puntos
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SIDEBAR DERECHO ══ -->
+  <div class="sidebar-right">
+    <div class="sidebar-right-header">
+      <span>Viaje Conceptual</span>
+      <span style="color:var(--accent)" id="journeyProgress">1/10</span>
+    </div>
+    <div class="journey-list" id="journeyList"></div>
+  </div>
+
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  ESTADO GLOBAL
+// ══════════════════════════════════════════════════════
+const state = {
+  layers: [2, 4, 4, 1],          // input, hidden..., output
+  activation: 'relu',
+  lr: 0.01,
+  dataset: 'xor',
+  training: false,
+  epoch: 0,
+  losses: [],
+  model: null,
+  weights: [],                    // snapshot de pesos para dibujar
+  activations: [],                // valores de activación en forward pass
+  stepMode: false,
+  stepIdx: 0,
+  stepData: null,
+  activeConceptIdx: 0,
+  animFrame: null,
+  pulsePhase: 0,
+  tab: 'network',
+};
+
+// ══════════════════════════════════════════════════════
+//  DATASETS
+// ══════════════════════════════════════════════════════
+function generateDataset(type) {
+  const xs = [], ys = [];
+  if (type === 'xor') {
+    const pts = [[0,0,0],[1,0,1],[0,1,1],[1,1,0]];
+    for (let i=0;i<200;i++) {
+      const p = pts[i%4];
+      xs.push([p[0]+(.1*(Math.random()-.5)), p[1]+(.1*(Math.random()-.5))]);
+      ys.push([p[2]]);
+    }
+  } else if (type === 'circle') {
+    for (let i=0;i<200;i++) {
+      const a = Math.random()*Math.PI*2;
+      const r = Math.random();
+      const inside = r < .5;
+      xs.push([r*Math.cos(a), r*Math.sin(a)]);
+      ys.push([inside ? 1 : 0]);
+    }
+  } else if (type === 'spiral') {
+    for (let c=0;c<2;c++) {
+      for (let i=0;i<100;i++) {
+        const t = i/100*4*Math.PI + c*Math.PI;
+        const r = i/100;
+        xs.push([r*Math.cos(t)+(.05*(Math.random()-.5)), r*Math.sin(t)+(.05*(Math.random()-.5))]);
+        ys.push([c]);
+      }
+    }
+  }
+  return { xs, ys };
+}
+
+// ══════════════════════════════════════════════════════
+//  TENSORFLOW MODEL
+// ══════════════════════════════════════════════════════
+function buildModel() {
+  if (state.model) { state.model.dispose(); state.model = null; }
+  const m = tf.sequential();
+  const act = state.activation;
+  for (let i=1; i<state.layers.length; i++) {
+    m.add(tf.layers.dense({
+      units: state.layers[i],
+      activation: i === state.layers.length-1 ? 'sigmoid' : act,
+      inputShape: i===1 ? [state.layers[0]] : undefined,
+      kernelInitializer: 'glorotNormal',
+    }));
+  }
+  m.compile({
+    optimizer: tf.train.adam(state.lr),
+    loss: 'binaryCrossentropy',
+    metrics: ['accuracy'],
+  });
+  state.model = m;
+  state.losses = [];
+  state.epoch = 0;
+  updateParamCount();
+  snapshotWeights();
+  drawAll();
+}
+
+function updateParamCount() {
+  const count = state.model.countParams();
+  document.getElementById('paramStat').textContent = count.toLocaleString();
+}
+
+async function snapshotWeights() {
+  if (!state.model) return;
+  const snap = [];
+  for (const layer of state.model.layers) {
+    const ws = layer.getWeights();
+    if (ws.length > 0) {
+      const w = await ws[0].array();
+      const b = await ws[1].array();
+      snap.push({ w, b });
+    }
+  }
+  state.weights = snap;
+}
+
+async function runForwardSnapshot(input) {
+  if (!state.model) return;
+  const acts = [input];
+  let cur = tf.tensor2d([input]);
+  for (const layer of state.model.layers) {
+    cur = layer.apply(cur);
+    const a = await cur.array();
+    acts.push(a[0]);
+  }
+  cur.dispose();
+  state.activations = acts;
+}
+
+// ══════════════════════════════════════════════════════
+//  TRAINING LOOP
+// ══════════════════════════════════════════════════════
+let trainingInterval = null;
+const { xs: DS_XS, ys: DS_YS } = generateDataset('xor');
+let currentXS = DS_XS, currentYS = DS_YS;
+
+function toggleTraining() {
+  if (state.training) {
+    stopTraining();
+  } else {
+    startTraining();
+  }
+}
+
+function startTraining() {
+  if (!state.model) buildModel();
+  state.training = true;
+  document.getElementById('trainBtn').textContent = '⏸ Pausar';
+  document.getElementById('trainingBadge').classList.add('active');
+  trainStep();
+}
+
+function stopTraining() {
+  state.training = false;
+  document.getElementById('trainBtn').textContent = '▶ Entrenar';
+  document.getElementById('trainingBadge').classList.remove('active');
+}
+
+async function trainStep() {
+  if (!state.training) return;
+  const lr = Math.pow(10, +document.getElementById('lrSlider').value);
+  // Rebuild optimizer if lr changed
+  state.model.optimizer = tf.train.adam(lr);
+
+  const xTensor = tf.tensor2d(currentXS);
+  const yTensor = tf.tensor2d(currentYS);
+
+  const h = await state.model.fit(xTensor, yTensor, {
+    epochs: 5,
+    batchSize: 32,
+    shuffle: true,
+    verbose: 0,
+  });
+
+  xTensor.dispose(); yTensor.dispose();
+
+  const loss = h.history.loss[h.history.loss.length-1];
+  const acc  = h.history.acc  ? h.history.acc[h.history.acc.length-1]
+             : h.history.accuracy ? h.history.accuracy[h.history.accuracy.length-1] : null;
+
+  state.epoch += 5;
+  state.losses.push(loss);
+  if (state.losses.length > 200) state.losses.shift();
+
+  document.getElementById('epochStat').textContent = state.epoch;
+  document.getElementById('lossStat').textContent  = loss.toFixed(4);
+  document.getElementById('accStat').textContent   = acc ? (acc*100).toFixed(1)+'%' : '—';
+
+  // Sample a random input for activations
+  const sampleIdx = Math.floor(Math.random()*currentXS.length);
+  await snapshotWeights();
+  await runForwardSnapshot(currentXS[sampleIdx]);
+  drawAll();
+  drawLoss();
+
+  if (state.training) {
+    requestAnimationFrame(() => setTimeout(trainStep, 0));
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  DRAW NETWORK
+// ══════════════════════════════════════════════════════
+const canvas = document.getElementById('nnCanvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const area = canvas.parentElement;
+  canvas.width = area.clientWidth;
+  canvas.height = area.clientHeight;
+  drawAll();
+}
+
+function getNeuronPositions() {
+  const W = canvas.width, H = canvas.height;
+  const layers = state.layers;
+  const layerGap = W / (layers.length + 1);
+  const positions = [];
+  for (let l=0; l<layers.length; l++) {
+    const n = layers[l];
+    const x = layerGap * (l+1);
+    const neuronGap = H / (n + 1);
+    const col = [];
+    for (let i=0; i<n; i++) {
+      col.push({ x, y: neuronGap*(i+1) });
+    }
+    positions.push(col);
+  }
+  return positions;
+}
+
+function sigmoid(x) { return 1/(1+Math.exp(-x)); }
+function relu(x)    { return Math.max(0,x); }
+function tanh_(x)   { return Math.tanh(x); }
+
+function actColor(val) {
+  // 0 → dark blue, 1 → bright cyan
+  const v = Math.max(0, Math.min(1, val));
+  const r = Math.round(31 + v*(88-31));
+  const g = Math.round(111 + v*(166-111));
+  const b = Math.round(235 + v*(255-235));
+  return `rgb(${r},${g},${b})`;
+}
+
+function weightColor(w) {
+  if (w > 0) return `rgba(86,211,100,${Math.min(1,Math.abs(w)/3)})`;
+  return `rgba(247,129,102,${Math.min(1,Math.abs(w)/3)})`;
+}
+
+function drawAll() {
+  if (state.tab !== 'network') { drawDataTab(); return; }
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const pos = getNeuronPositions();
+  const layers = state.layers;
+  const R = Math.min(18, canvas.height/(Math.max(...layers)*2.5));
+
+  state.pulsePhase = (state.pulsePhase + 0.04) % (Math.PI*2);
+
+  // ── Connections ──
+  for (let l=0; l<layers.length-1; l++) {
+    const wSnap = state.weights[l];
+    for (let i=0; i<layers[l]; i++) {
+      for (let j=0; j<layers[l+1]; j++) {
+        const from = pos[l][i];
+        const to   = pos[l+1][j];
+        let w = 0;
+        if (wSnap && wSnap.w[i] && wSnap.w[i][j] !== undefined) {
+          w = wSnap.w[i][j];
+        }
+        ctx.beginPath();
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(to.x, to.y);
+        ctx.strokeStyle = wSnap ? weightColor(w) : 'rgba(48,54,61,0.8)';
+        ctx.lineWidth = Math.min(2.5, Math.abs(w)*0.8 + 0.3);
+        ctx.stroke();
+
+        // Flecha animada durante entrenamiento
+        if (state.training && wSnap) {
+          const t = ((state.pulsePhase / (Math.PI*2)) + (i*0.13 + j*0.07 + l*0.3)) % 1;
+          const px = from.x + (to.x - from.x)*t;
+          const py = from.y + (to.y - from.y)*t;
+          ctx.beginPath();
+          ctx.arc(px, py, 2, 0, Math.PI*2);
+          ctx.fillStyle = w > 0 ? 'rgba(86,211,100,.7)' : 'rgba(247,129,102,.7)';
+          ctx.fill();
+        }
+      }
+    }
+  }
+
+  // ── Neurons ──
+  for (let l=0; l<layers.length; l++) {
+    for (let i=0; i<layers[l]; i++) {
+      const {x, y} = pos[l][i];
+      let actVal = 0.5;
+      if (state.activations.length > l && state.activations[l][i] !== undefined) {
+        actVal = state.activations[l][i];
+      }
+
+      // Glow
+      if (state.training) {
+        const glow = ctx.createRadialGradient(x,y,R*.5,x,y,R*2);
+        glow.addColorStop(0, `rgba(88,166,255,${0.08 + 0.04*Math.sin(state.pulsePhase + l + i)})`);
+        glow.addColorStop(1, 'transparent');
+        ctx.beginPath();
+        ctx.arc(x,y,R*2,0,Math.PI*2);
+        ctx.fillStyle = glow;
+        ctx.fill();
+      }
+
+      // Relleno
+      const grad = ctx.createRadialGradient(x-R*.3,y-R*.3,R*.1,x,y,R);
+      const c = actColor(actVal);
+      grad.addColorStop(0, c);
+      grad.addColorStop(1, l===0 ? '#1a4a8a' : l===layers.length-1 ? '#1a5a2a' : '#1a3060');
+      ctx.beginPath();
+      ctx.arc(x,y,R,0,Math.PI*2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = l===0 ? '#388bfd' : l===layers.length-1 ? '#56d364' : '#58a6ff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Valor de activación
+      if (R > 12) {
+        ctx.fillStyle = '#fff';
+        ctx.font = `bold ${Math.round(R*.5)}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(actVal.toFixed(2), x, y);
+      }
+
+      // Etiqueta de capa
+      if (i === 0) {
+        ctx.fillStyle = 'rgba(139,148,158,.8)';
+        ctx.font = '11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(
+          l===0 ? 'Entrada' : l===layers.length-1 ? 'Salida' : `Capa ${l}`,
+          x, y - layers[l]*R - 14
+        );
+      }
+    }
+  }
+}
+
+// ── Data tab ──
+function drawDataTab() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const W = canvas.width, H = canvas.height;
+  const pad = 40;
+
+  // Background grid
+  ctx.strokeStyle = 'rgba(48,54,61,.4)';
+  ctx.lineWidth = 1;
+  for (let x=pad; x<=W-pad; x+=40) {
+    ctx.beginPath(); ctx.moveTo(x,pad); ctx.lineTo(x,H-pad); ctx.stroke();
+  }
+  for (let y=pad; y<=H-pad; y+=40) {
+    ctx.beginPath(); ctx.moveTo(pad,y); ctx.lineTo(W-pad,y); ctx.stroke();
+  }
+
+  // Decision boundary from model
+  if (state.model && state.losses.length > 0) {
+    const res = 60;
+    const step = (W-pad*2)/res;
+    for (let xi=0; xi<res; xi++) {
+      for (let yi=0; yi<res; yi++) {
+        const nx = xi/res*2-1;
+        const ny = yi/res*2-1;
+        const px = pad + xi*step;
+        const py = pad + yi*step;
+        tf.tidy(() => {
+          const pred = state.model.predict(tf.tensor2d([[nx, ny]]));
+          pred.data().then(d => {
+            const v = d[0];
+            ctx.fillStyle = v > 0.5
+              ? `rgba(86,211,100,${v*.25})`
+              : `rgba(247,129,102,${(1-v)*.25})`;
+            ctx.fillRect(px, py, step+1, step+1);
+          });
+        });
+      }
+    }
+  }
+
+  // Points
+  const W2 = W-pad*2, H2 = H-pad*2;
+  for (let idx=0; idx<currentXS.length; idx+=4) {
+    const [x,y] = currentXS[idx];
+    const label = currentYS[idx][0];
+    const px = pad + (x+1)/2*W2;
+    const py = pad + (y+1)/2*H2;
+    ctx.beginPath();
+    ctx.arc(px, py, 4, 0, Math.PI*2);
+    ctx.fillStyle = label > 0.5 ? '#56d364' : '#f78166';
+    ctx.fill();
+    ctx.strokeStyle = '#0d1117';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // Axes labels
+  ctx.fillStyle = 'rgba(139,148,158,.7)';
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('x₁', W/2, H-8);
+  ctx.save(); ctx.translate(12, H/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText('x₂', 0, 0); ctx.restore();
+}
+
+// ══════════════════════════════════════════════════════
+//  LOSS CHART
+// ══════════════════════════════════════════════════════
+function drawLoss() {
+  const lc = document.getElementById('lossCanvas');
+  const lx = lc.getContext('2d');
+  const W = lc.width, H = lc.height;
+  lx.clearRect(0,0,W,H);
+
+  if (state.losses.length < 2) {
+    lx.fillStyle = 'rgba(139,148,158,.5)';
+    lx.font = '11px sans-serif';
+    lx.textAlign = 'center';
+    lx.fillText('Inicia el entrenamiento', W/2, H/2);
+    return;
+  }
+
+  const maxL = Math.max(...state.losses);
+  const minL = Math.min(...state.losses);
+  const pad = 8;
+  const W2 = W-pad*2, H2 = H-pad*2;
+
+  // Grid line
+  lx.strokeStyle = 'rgba(48,54,61,.5)';
+  lx.lineWidth = 1;
+  lx.beginPath(); lx.moveTo(pad,pad+H2/2); lx.lineTo(pad+W2,pad+H2/2); lx.stroke();
+
+  // Loss line
+  lx.beginPath();
+  lx.strokeStyle = '#ffa657';
+  lx.lineWidth = 1.5;
+  state.losses.forEach((v, i) => {
+    const x = pad + (i/(state.losses.length-1))*W2;
+    const y = pad + H2 - ((v-minL)/(maxL-minL+1e-10))*H2;
+    i===0 ? lx.moveTo(x,y) : lx.lineTo(x,y);
+  });
+  lx.stroke();
+
+  // Labels
+  lx.fillStyle = 'rgba(255,166,87,.8)';
+  lx.font = '9px monospace';
+  lx.textAlign = 'left';
+  lx.fillText(`↑ ${maxL.toFixed(3)}`, pad+2, pad+9);
+  lx.fillText(`↓ ${minL.toFixed(3)}`, pad+2, pad+H2-2);
+  lx.fillStyle = 'rgba(139,148,158,.6)';
+  lx.textAlign = 'right';
+  lx.fillText(`Época ${state.epoch}`, pad+W2-2, pad+H2-2);
+}
+
+// ══════════════════════════════════════════════════════
+//  ACTIVATION FUNCTION CHART
+// ══════════════════════════════════════════════════════
+function drawActivation() {
+  const ac = document.getElementById('actCanvas');
+  const ax = ac.getContext('2d');
+  const W = ac.width, H = ac.height;
+  ax.clearRect(0,0,W,H);
+
+  const fns = { sigmoid, tanh: tanh_, relu };
+  const fn = fns[state.activation] || relu;
+  const pad = 10;
+  const W2 = W-pad*2, H2 = H-pad*2;
+
+  // Axes
+  ax.strokeStyle = 'rgba(48,54,61,.6)';
+  ax.lineWidth = 1;
+  ax.beginPath(); ax.moveTo(pad,H/2); ax.lineTo(pad+W2,H/2); ax.stroke();
+  ax.beginPath(); ax.moveTo(W/2,pad); ax.lineTo(W/2,pad+H2); ax.stroke();
+
+  // Curve
+  ax.beginPath();
+  ax.strokeStyle = '#bc8cff';
+  ax.lineWidth = 2;
+  for (let px=0; px<=W2; px++) {
+    const xv = (px/W2)*8 - 4; // -4..4
+    const yv = fn(xv);
+    const canY = pad + H2 - ((yv+1)/2)*H2;
+    px===0 ? ax.moveTo(pad+px, canY) : ax.lineTo(pad+px, canY);
+  }
+  ax.stroke();
+
+  // Label
+  ax.fillStyle = 'rgba(188,140,255,.8)';
+  ax.font = '9px monospace';
+  ax.textAlign = 'left';
+  const labels = { sigmoid:'σ(x)=1/(1+e⁻ˣ)', tanh:'tanh(x)', relu:'ReLU(x)=max(0,x)' };
+  ax.fillText(labels[state.activation]||'', pad+2, pad+10);
+}
+
+// ══════════════════════════════════════════════════════
+//  TOOLTIP
+// ══════════════════════════════════════════════════════
+const tooltip = document.getElementById('tooltip');
+
+canvas.addEventListener('mousemove', e => {
+  if (state.tab !== 'network') { tooltip.style.display='none'; return; }
+  const pos = getNeuronPositions();
+  const R = Math.min(18, canvas.height/(Math.max(...state.layers)*2.5));
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  for (let l=0; l<pos.length; l++) {
+    for (let i=0; i<pos[l].length; i++) {
+      const {x,y} = pos[l][i];
+      if (Math.hypot(mx-x, my-y) < R+2) {
+        const actVal = state.activations[l]?.[i];
+        const wSnap = state.weights[l-1];
+        const bias = wSnap ? wSnap.b[i] : null;
+        const layerName = l===0?'Entrada':l===pos.length-1?'Salida':`Oculta ${l}`;
+        tooltip.innerHTML = `
+          <strong style="color:var(--accent)">${layerName} • Neurona ${i+1}</strong><br>
+          Activación: <code style="color:var(--accent2)">${actVal !== undefined ? actVal.toFixed(4) : '—'}</code><br>
+          ${bias !== null ? `Bias: <code style="color:var(--accent5)">${bias.toFixed(4)}</code><br>` : ''}
+          Función: <code style="color:var(--accent2)">${l===pos.length-1?'sigmoid':state.activation}</code>
+        `;
+        tooltip.style.display='block';
+        tooltip.style.left = (e.clientX+12)+'px';
+        tooltip.style.top  = (e.clientY-10)+'px';
+        return;
+      }
+    }
+  }
+
+  // Hover on weights
+  for (let l=0; l<pos.length-1; l++) {
+    const wSnap = state.weights[l];
+    for (let i=0; i<pos[l].length; i++) {
+      for (let j=0; j<pos[l+1].length; j++) {
+        const from = pos[l][i];
+        const to   = pos[l+1][j];
+        // Check proximity to line
+        const dx = to.x-from.x, dy = to.y-from.y;
+        const len = Math.hypot(dx,dy);
+        const t = ((mx-from.x)*dx + (my-from.y)*dy)/(len*len);
+        if (t>=0 && t<=1) {
+          const px = from.x+t*dx, py = from.y+t*dy;
+          if (Math.hypot(mx-px,my-py) < 5) {
+            const w = wSnap ? wSnap.w[i]?.[j] : null;
+            tooltip.innerHTML = `
+              <strong style="color:var(--accent)">Peso w[${l},${i}→${j}]</strong><br>
+              Valor: <code style="color:${w>0?'#56d364':'#f78166'}">${w !== null ? w.toFixed(4) : '—'}</code><br>
+              <span style="color:var(--text2);font-size:11px">Positivo = excitatorio<br>Negativo = inhibitorio</span>
+            `;
+            tooltip.style.display='block';
+            tooltip.style.left = (e.clientX+12)+'px';
+            tooltip.style.top  = (e.clientY-10)+'px';
+            return;
+          }
+        }
+      }
+    }
+  }
+
+  tooltip.style.display='none';
+});
+
+canvas.addEventListener('mouseleave', () => { tooltip.style.display='none'; });
+
+// ══════════════════════════════════════════════════════
+//  STEP MODE
+// ══════════════════════════════════════════════════════
+function startStepMode() {
+  if (!state.model) buildModel();
+  state.stepMode = true;
+  state.stepIdx = 0;
+  const sampleIdx = Math.floor(Math.random()*currentXS.length);
+  state.stepData = currentXS[sampleIdx];
+  state.activations = [state.stepData];
+  document.getElementById('stepPanel').classList.add('visible');
+  document.getElementById('nextStepBtn').disabled = false;
+  updateStepPanel();
+}
+
+function stopStepMode() {
+  state.stepMode = false;
+  document.getElementById('stepPanel').classList.remove('visible');
+  document.getElementById('nextStepBtn').disabled = true;
+}
+
+async function nextStep() {
+  if (!state.stepMode || !state.model) return;
+  const layerIdx = state.stepIdx;
+  if (layerIdx >= state.model.layers.length) {
+    state.stepIdx = 0;
+    state.activations = [state.stepData];
+    updateStepPanel();
+    return;
+  }
+
+  // Compute up to layerIdx
+  let cur = tf.tensor2d([state.stepData]);
+  const acts = [state.stepData];
+  for (let li=0; li<=layerIdx; li++) {
+    cur = state.model.layers[li].apply(cur);
+    const a = await cur.array();
+    acts.push(a[0]);
+  }
+  cur.dispose();
+  state.activations = acts;
+  state.stepIdx++;
+  updateStepPanel();
+  drawAll();
+}
+
+function updateStepPanel() {
+  const li = state.stepIdx;
+  const detail = document.getElementById('stepDetail');
+  const wSnap = state.weights[li-1];
+
+  if (li === 0) {
+    detail.innerHTML = `
+      <strong>Entrada:</strong><br>
+      x₁ = <code>${state.stepData[0].toFixed(3)}</code><br>
+      x₂ = <code>${state.stepData[1].toFixed(3)}</code><br><br>
+      Haz clic en "Siguiente" para propagar hacia adelante.
+    `;
+  } else if (li <= (state.model?.layers.length||0)) {
+    const acts = state.activations[li] || [];
+    const actFn = li === (state.model?.layers.length||0) ? 'sigmoid' : state.activation;
+    detail.innerHTML = `
+      <strong>Capa ${li} → ${actFn}</strong><br>
+      ${acts.slice(0,4).map((v,i) => `n${i+1}: <code>${v.toFixed(3)}</code>`).join('<br>')}
+      ${acts.length > 4 ? `<br>...` : ''}<br><br>
+      <span style="color:var(--text2)">z = Σ(wᵢ·xᵢ) + b<br>a = ${actFn}(z)</span>
+    `;
+  } else {
+    detail.innerHTML = `✅ Forward pass completo.<br>Haz clic de nuevo para reiniciar.`;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  LAYER CONTROLS
+// ══════════════════════════════════════════════════════
+function renderLayerControls() {
+  const cont = document.getElementById('layerControls');
+  const layers = state.layers;
+  let html = '';
+
+  for (let l=0; l<layers.length; l++) {
+    const name = l===0?'Entrada':l===layers.length-1?'Salida':`Oculta ${l}`;
+    const fixed = l===0 || l===layers.length-1;
+    html += `
+      <div class="layer-row">
+        <span class="layer-label">${name}</span>
+        <div class="counter">
+          ${!fixed ? `<button onclick="changeNeurons(${l},-1)">−</button>` : '<span style="width:22px"></span>'}
+          <span>${layers[l]}</span>
+          ${!fixed ? `<button onclick="changeNeurons(${l},1)">+</button>` : '<span style="width:22px"></span>'}
+        </div>
+      </div>`;
+  }
+  cont.innerHTML = html;
+}
+
+function changeNeurons(layerIdx, delta) {
+  const n = state.layers[layerIdx] + delta;
+  if (n < 1 || n > 8) return;
+  state.layers[layerIdx] = n;
+  buildModel();
+  renderLayerControls();
+}
+
+function addLayer() {
+  if (state.layers.length >= 6) return;
+  state.layers.splice(state.layers.length-1, 0, 4);
+  buildModel();
+  renderLayerControls();
+}
+
+function removeLayer() {
+  if (state.layers.length <= 3) return;
+  state.layers.splice(state.layers.length-2, 1);
+  buildModel();
+  renderLayerControls();
+}
+
+// ══════════════════════════════════════════════════════
+//  CONTROLS
+// ══════════════════════════════════════════════════════
+function onActivationChange() {
+  state.activation = document.getElementById('activationSel').value;
+  drawActivation();
+  buildModel();
+}
+
+function onDatasetChange() {
+  const ds = document.getElementById('datasetSel').value;
+  state.dataset = ds;
+  document.getElementById('datasetLabel').textContent = ds.toUpperCase();
+  const { xs, ys } = generateDataset(ds);
+  currentXS = xs; currentYS = ys;
+  buildModel();
+}
+
+function resetNetwork() {
+  stopTraining();
+  buildModel();
+  document.getElementById('epochStat').textContent = '0';
+  document.getElementById('lossStat').textContent  = '—';
+  document.getElementById('accStat').textContent   = '—';
+  drawLoss();
+  drawAll();
+}
+
+function setTab(tab) {
+  state.tab = tab;
+  document.getElementById('tabNetwork').classList.toggle('active', tab==='network');
+  document.getElementById('tabData').classList.toggle('active', tab==='data');
+  drawAll();
+}
+
+// ══════════════════════════════════════════════════════
+//  VIAJE CONCEPTUAL
+// ══════════════════════════════════════════════════════
+const concepts = [
+  {
+    title: 'El Perceptrón',
+    emoji: '⚡',
+    body: 'La unidad básica: multiplica entradas por pesos, suma un sesgo (bias), y aplica una función de activación. Inspirado en la neurona biológica.',
+    math: 'salida = activación(Σ wᵢ·xᵢ + b)',
+  },
+  {
+    title: 'Propagación hacia adelante',
+    emoji: '→',
+    body: 'Los datos fluyen capa por capa. Cada neurona recibe señales, las combina con sus pesos y produce una salida. Es la "predicción".',
+    math: 'a⁽ˡ⁾ = f(W⁽ˡ⁾ · a⁽ˡ⁻¹⁾ + b⁽ˡ⁾)',
+  },
+  {
+    title: 'Función de Pérdida',
+    emoji: '📉',
+    body: 'Mide qué tan equivocada está la red. El objetivo es minimizarla. Binary Cross-Entropy es común para clasificación.',
+    math: 'L = -1/n Σ [y·log(ŷ) + (1-y)·log(1-ŷ)]',
+  },
+  {
+    title: 'Retropropagación',
+    emoji: '←',
+    body: 'El error "viaja hacia atrás". Usando la regla de la cadena del cálculo, calculamos cuánto contribuyó cada peso al error.',
+    math: '∂L/∂w = ∂L/∂a · ∂a/∂z · ∂z/∂w\n(regla de la cadena)',
+  },
+  {
+    title: 'Descenso por Gradiente',
+    emoji: '⛰️',
+    body: 'Los pesos se actualizan en dirección opuesta al gradiente. Adam (usado aquí) es una versión adaptativa más rápida.',
+    math: 'w ← w - η · ∂L/∂w\nη = tasa de aprendizaje',
+  },
+  {
+    title: 'Redes Profundas (Deep)',
+    emoji: '🏗️',
+    body: 'Más capas = más capacidad de aprender patrones complejos. Cada capa aprende representaciones más abstractas.',
+    math: 'Capa 1: bordes\nCapa 2: formas\nCapa 3: objetos\n...',
+  },
+  {
+    title: 'Embeddings',
+    emoji: '🗺️',
+    body: 'Representar ideas como vectores numéricos. "Rey" - "Hombre" + "Mujer" ≈ "Reina". La puerta hacia la IA generativa.',
+    math: '"gato" → [0.23, -0.71, 0.54, ...]\n"perro" → [0.25, -0.68, 0.51, ...]',
+  },
+  {
+    title: 'Mecanismo de Atención',
+    emoji: '👀',
+    body: 'Permite que la red "preste atención" a partes relevantes de la entrada. Clave en transformers: cada palabra atiende a otras.',
+    math: 'Atención(Q,K,V) = softmax(QKᵀ/√d)·V\nQ=query, K=key, V=value',
+  },
+  {
+    title: 'Transformers',
+    emoji: '🤖',
+    body: 'Arquitectura que usa capas de atención en paralelo. GPT, BERT, etc. son transformers. Procesan secuencias enteras a la vez.',
+    math: 'Multi-Head Attention\n+ Feed Forward\n+ Residual connections\n= Transformer Block',
+  },
+  {
+    title: 'IA Generativa',
+    emoji: '✨',
+    body: 'Los transformers aprenden a predecir el siguiente token. Con suficientes datos y parámetros, emergen capacidades de razonamiento, escritura y código.',
+    math: 'P(token_n | token₁...token_{n-1})\n→ Genera texto nuevo\n→ Claude, GPT, Gemini...',
+  },
+];
+
+function renderJourney() {
+  const list = document.getElementById('journeyList');
+  let html = '';
+  concepts.forEach((c, i) => {
+    html += `
+      <div class="concept-card ${i===state.activeConceptIdx?'active':''}"
+           onclick="selectConcept(${i})">
+        <div class="concept-card-head">
+          <div class="concept-num">${i+1}</div>
+          <div class="concept-title">${c.emoji} ${c.title}</div>
+        </div>
+        <div class="concept-body">
+          ${c.body}
+          <div class="concept-math">${c.math}</div>
+          ${i < concepts.length-1 ? `<button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="event.stopPropagation();selectConcept(${i+1})">Siguiente →</button>` : '<span style="color:var(--accent3);font-size:11px;font-weight:600">🎉 ¡Completaste el viaje!</span>'}
+        </div>
+      </div>`;
+  });
+  list.innerHTML = html;
+  document.getElementById('journeyProgress').textContent =
+    `${state.activeConceptIdx+1}/${concepts.length}`;
+}
+
+function selectConcept(i) {
+  state.activeConceptIdx = i;
+  renderJourney();
+  // Scroll to card
+  const cards = document.querySelectorAll('.concept-card');
+  cards[i]?.scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+
+// ══════════════════════════════════════════════════════
+//  ANIMATION LOOP
+// ══════════════════════════════════════════════════════
+function animLoop() {
+  if (state.training) {
+    state.pulsePhase += 0.06;
+    if (state.tab === 'network') drawAll();
+  }
+  requestAnimationFrame(animLoop);
+}
+
+// ══════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════
+async function init() {
+  await tf.ready();
+  document.getElementById('tfBadge').textContent =
+    `TF ${tf.version.tfjs} · ${tf.getBackend()}`;
+
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  renderLayerControls();
+  renderJourney();
+  drawActivation();
+  drawLoss();
+  buildModel();
+  animLoop();
+}
+
+init();
+</script>
+</body>
+</html>
